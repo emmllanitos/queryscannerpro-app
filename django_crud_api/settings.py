@@ -39,7 +39,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'corsheaders',
-    'coreapi',
+    'drf_spectacular',
     'queryscannerpro',
 
 ]
@@ -138,5 +138,11 @@ CORS_ALLOWED_ORIGINS = [
 ]
 
 REST_FRAMEWORK = {
-    'DEFAULT_SCHEMA_CLASS': 'rest_framework.schemas.coreapi.AutoSchema'
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema'
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Query Scanner Pro API',
+    'DESCRIPTION': 'Documentacion de la aplicacion Query Scanner Pro',
+    'VERSION': '1.0.0',
 }
