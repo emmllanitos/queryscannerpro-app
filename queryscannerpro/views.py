@@ -3,6 +3,8 @@ from .serializers import QueryScannerProSerializer
 from .models import QueryFile
 import logging
 
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -16,13 +18,25 @@ class QueryFileView(viewsets.ModelViewSet):
     queryset = QueryFile.objects.all()
 
 
-@staticmethod
 def validar_campos(filename, content, user):
     if not filename.strip() or not user.strip() or not content.strip():
         return False
     return True
 
 
+@extend_schema(
+    summary='Procesar un archivo SQL',
+    description='Extrae las tablas usadas en cada SELECT del contenido y guarda el resultado.',
+    request={'multipart/form-data': inline_serializer('ProcesarArchivo', {
+        'filename': serializers.CharField(),
+        'content': serializers.CharField(),
+        'user': serializers.CharField(),
+    })},
+    responses={200: inline_serializer('ProcesarArchivoRespuesta', {
+        'status': serializers.CharField(),
+        'query_id': serializers.IntegerField(),
+    })},
+)
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def procesar_archivo(request):

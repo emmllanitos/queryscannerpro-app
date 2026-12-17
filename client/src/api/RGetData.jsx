@@ -1,3 +1,5 @@
+import { API_URL } from "./config";
+
 const formatDate = (dateString) => {
   const date = new Date(dateString);
   const day = date.getDate();
@@ -11,7 +13,7 @@ const formatDate = (dateString) => {
 
 export const resultRData = async () => {
   try {
-    const response = await fetch("http://127.0.0.1:8080/qsp/api/db/");
+    const response = await fetch(`${API_URL}/qsp/api/db/`);
     const responseData = await response.json();
 
     const formattedResponseData = responseData.map((item) => {
@@ -32,7 +34,7 @@ export const resultRData = async () => {
 
 export const resultIdData = async (id) => {
   try {
-    const url = `http://127.0.0.1:8080/qsp/api/db/${id}/`;
+    const url = `${API_URL}/qsp/api/db/${id}/`;
     const response = await fetch(url);
 
     const responseData = await response.json();

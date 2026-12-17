@@ -1,47 +1,54 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import Button from "react-bootstrap/Button";
 import Form from "react-bootstrap/Form";
 import Table from "react-bootstrap/Table";
 import Container from "react-bootstrap/Container";
 import { resultRData } from "../api/RGetData";
-import { PDFDownloadLink } from "@react-pdf/renderer";
-import { PDFDocument } from "../pdf/PdfFile";
+
+const PdfDownload = lazy(() => import("../pdf/PdfDownload"));
+
+function removeExtension(filename) {
+  const lastDotIndex = filename.lastIndexOf(".");
+  if (lastDotIndex === -1) {
+    return filename;
+  }
+  return filename.substring(0, lastDotIndex);
+}
+
+// Agrega el nombre a mostrar (filename2) cuando la respuesta es valida
+const formatData = (result) =>
+  result.val === true
+    ? result.data.map((item) => ({
+        ...item,
+        filename2: "QSP " + removeExtension(item.filename),
+      }))
+    : result.data;
 
 export const Recent = () => {
   const [data, setData] = useState([]);
   const [val, setVal] = useState(true);
   const [selectedRow, setSelectedRow] = useState(null);
 
-  function removeExtension(filename) {
-    const lastDotIndex = filename.lastIndexOf(".");
-    if (lastDotIndex === -1) {
-      return filename;
-    }
-    return filename.substring(0, lastDotIndex);
-  }
-
-  const handleData = async () => {
-    const result = await resultRData();
-
-    if (result.val === true) {
-      const data = result.data;
-      const formattedExtension = data.map((item) => {
-        return {
-          ...item,
-          filename2: "QSP " + removeExtension(item.filename),
-        };
-      });
-
-      setData(formattedExtension);
-      setVal(result.val);
-    } else {
-      setData(result.data);
-      setVal(result.val);
-    }
+  // Aplica al estado la respuesta del backend
+  const applyResult = (result) => {
+    setData(formatData(result));
+    setVal(result.val);
   };
 
+  const handleData = async () => applyResult(await resultRData());
+
+  // Carga inicial: el estado se actualiza cuando llega la respuesta
   useEffect(() => {
-    handleData();
+    let ignore = false;
+    resultRData().then((result) => {
+      if (!ignore) {
+        setData(formatData(result));
+        setVal(result.val);
+      }
+    });
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   const handleDataAndResetRow = () => {
@@ -78,20 +85,22 @@ export const Recent = () => {
                       <td>{salida.date}</td>
                       <td>
                         {selectedRow === index ? (
-                          <PDFDownloadLink
-                            document={<PDFDocument data={salida} />}
-                            fileName={salida.filename2}
-                          >
-                            {({ loading }) =>
-                              loading ? (
-                                <Button variant="primary">
-                                  Renderizando...
-                                </Button>
-                              ) : (
-                                <Button variant="primary">Descargar</Button>
-                              )
-                            }
-                          </PDFDownloadLink>
+                          <Suspense fallback={<Button variant="primary" disabled>Cargando...</Button>}>
+                            <PdfDownload
+                              data={salida}
+                              fileName={salida.filename2}
+                            >
+                              {({ loading }) =>
+                                loading ? (
+                                  <Button variant="primary">
+                                    Renderizando...
+                                  </Button>
+                                ) : (
+                                  <Button variant="primary">Descargar</Button>
+                                )
+                              }
+                            </PdfDownload>
+                          </Suspense>
                         ) : (
                           <Button
                             variant="secondary"

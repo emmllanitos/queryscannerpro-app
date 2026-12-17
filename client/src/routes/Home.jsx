@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, lazy, Suspense } from "react";
 import Container from "react-bootstrap/Container";
 import Image from "react-bootstrap/Image";
 import QSPLogo from "../images/QSP_0.svg";
@@ -7,8 +7,8 @@ import Form from "react-bootstrap/Form";
 import Table from "react-bootstrap/Table";
 import { HFile } from "../api/HPostFile";
 import { resultIdData } from "../api/RGetData";
-import { PDFDownloadLink, usePDF } from "@react-pdf/renderer";
-import { PDFDocument } from "../pdf/PdfFile";
+
+const PdfDownload = lazy(() => import("../pdf/PdfDownload"));
 
 export const Home = () => {
   const [data, setData] = useState({
@@ -194,20 +194,22 @@ export const Home = () => {
                     </tbody>
                   </Table>
                   <p>¿Desea descargar el resultado?</p>
-                  <PDFDownloadLink
-                    document={<PDFDocument data={jsonDataTable} />}
-                    fileName={filenameWithoutExtension}
-                  >
-                    {({ loading }) =>
-                      loading ? (
-                        <Button variant="primary">Cargando documento...</Button>
-                      ) : (
-                        <Button variant="primary">
-                          Pulse aquí para descargar
-                        </Button>
-                      )
-                    }
-                  </PDFDownloadLink>
+                  <Suspense fallback={<Button variant="primary" disabled>Cargando...</Button>}>
+                    <PdfDownload
+                      data={jsonDataTable}
+                      fileName={filenameWithoutExtension}
+                    >
+                      {({ loading }) =>
+                        loading ? (
+                          <Button variant="primary">Cargando documento...</Button>
+                        ) : (
+                          <Button variant="primary">
+                            Pulse aquí para descargar
+                          </Button>
+                        )
+                      }
+                    </PdfDownload>
+                  </Suspense>
                 </Form>
               </div>
             </div>
