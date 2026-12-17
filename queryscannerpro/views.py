@@ -1,9 +1,14 @@
 from rest_framework import viewsets
 from .serializers import QueryScannerProSerializer
 from .models import QueryFile
-from rest_framework.decorators import api_view
+import logging
+
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from queryscannerpro.getFindQuery import extQuery
+
+logger = logging.getLogger(__name__)
 
 
 class QueryFileView(viewsets.ModelViewSet):
@@ -19,6 +24,7 @@ def validar_campos(filename, content, user):
 
 
 @api_view(['POST'])
+@permission_classes([AllowAny])
 def procesar_archivo(request):
     if request.method == 'POST':
 
@@ -43,8 +49,9 @@ def procesar_archivo(request):
 
             return Response({'status': "success", 'query_id': query_id})
 
-        except Exception as e:
-
-            return Response({'status': "failed", 'error': str(e)})
+        except Exception:
+            # El detalle del error queda en el log del servidor, no se expone al cliente
+            logger.exception('Error procesando el archivo %s', filename)
+            return Response({'status': "failed", 'error': 'Error interno procesando el archivo'}, status=500)
 
     return Response({'status': 'Método no permitido'}, status=405)
