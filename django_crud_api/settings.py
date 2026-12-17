@@ -10,7 +10,11 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/4.2/ref/settings/
 """
 
+import os
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
+from django.core.management.utils import get_random_secret_key
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -20,12 +24,20 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-5a@-=_ni_l8pv@9)dd$oer5j4pfumuo!h^gg#zt3*l0-98n^#q'
+# Modo debug solo si se activa explicitamente (nunca en produccion)
+DEBUG = os.environ.get('DJANGO_DEBUG', 'False').lower() in ('1', 'true', 'yes')
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# La clave secreta se lee del entorno; en desarrollo se genera una temporal
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured(
+            'Defina la variable de entorno DJANGO_SECRET_KEY (ver .env.example)')
+    SECRET_KEY = get_random_secret_key()
 
-ALLOWED_HOSTS = []
+# Dominios permitidos, separados por comas (en debug se permite localhost)
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get(
+    'DJANGO_ALLOWED_HOSTS', '').split(',') if h.strip()]
 
 
 # Application definition
@@ -39,7 +51,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'corsheaders',
-    'coreapi',
+    'drf_spectacular',
     'queryscannerpro',
 
 ]
@@ -138,5 +150,22 @@ CORS_ALLOWED_ORIGINS = [
 ]
 
 REST_FRAMEWORK = {
-    'DEFAULT_SCHEMA_CLASS': 'rest_framework.schemas.coreapi.AutoSchema'
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    # Lectura publica; crear, editar o borrar requiere un usuario autenticado
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticatedOrReadOnly',
+    ],
+    # Limite de peticiones para usuarios anonimos (protege /api/file/)
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.AnonRateThrottle',
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': '60/minute',
+    },
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Query Scanner Pro API',
+    'DESCRIPTION': 'Documentacion de la aplicacion Query Scanner Pro',
+    'VERSION': '1.0.0',
 }

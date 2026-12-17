@@ -1,3 +1,5 @@
+import { API_URL } from "./config";
+
 export const HFile = async (data) => {
   const currentDate = new Date().toLocaleDateString();
 
@@ -14,7 +16,7 @@ export const HFile = async (data) => {
     let query_id = null;
 
     try {
-      const response = await fetch("http://127.0.0.1:8080/qsp/api/file/", {
+      const response = await fetch(`${API_URL}/qsp/api/file/`, {
         method: "POST",
         body: formData,
       });
